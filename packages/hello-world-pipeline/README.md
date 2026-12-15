@@ -5,7 +5,7 @@ A 3-node workflow that encrypts, decrypts, and reveals a secret message using a 
 ## What You'll Learn
 
 - **Connecting nodes** — wire output ports to input ports on the canvas
-- **Data flow** — how `case_name` propagates from node to node via predecessor data
+- **Data flow** — how `case_name` and the encryption shift pass from node to node via predecessor data
 - **File-based communication** — each node reads/writes files in a shared working directory
 - **Node configuration** — each node has its own independently configurable parameters
 - **Sequential execution** — nodes run in topological order, waiting for predecessors
@@ -20,7 +20,7 @@ A 3-node workflow that encrypts, decrypts, and reveals a secret message using a 
 |------|------|-------------|
 | 1 | **Hello Encrypt** | Takes your message, encrypts it with a Caesar cipher, writes `{case}_encrypted.txt` |
 | 2 | **Hello Decrypt** | Reads the encrypted file, reverses the cipher, writes `{case}_decrypted.txt` |
-| 3 | **Hello Reveal** | Reads both files, generates a visual comparison report in `{case}_reveal.txt` |
+| 3 | **Hello Reveal** | Reads both files, generates a visual comparison report in `{case}_reveal.txt`, and says whether the message came back |
 
 ## Quick Start
 
@@ -50,45 +50,49 @@ The bundled workflow template (`workflows/hello-world-pipeline.json`) sets up th
 After execution, your working directory will contain:
 
 ```
-demo_encrypted.txt    ← Ciphertext with file markers
-demo_decrypted.txt    ← Recovered plaintext
-demo_reveal.txt       ← Visual comparison report
+demo_encrypted.txt    ← The encrypted message, one line
+demo_decrypted.txt    ← The recovered message, one line
+demo_reveal.txt       ← Visual comparison report, with its verdict
 ```
 
 ### Example Report (detailed style)
 
 ```
 ==================================================
-  SECRET MESSAGE — DETAILED ANALYSIS
+  SECRET MESSAGE REVEALED
 ==================================================
 
   Case:    demo
   Cipher:  Caesar (shift=3)
+  Time:    2026-12-14 20:30:00
 
 --------------------------------------------------
-  ENCRYPTED:
-    Khoor iurp Vdosd!
-
-  DECRYPTED:
-    Hello from Salpa!
+  Encrypted:  Khoor iurp Vdosd!
+  Decrypted:  Hello from Salpa!
 
 --------------------------------------------------
   CHARACTER MAPPING:
 
     Encrypted:  Khoor iurp Vdosd!
-                ||||||||||||||||||||
+                ||||| |||| |||||
     Decrypted:  Hello from Salpa!
 
 --------------------------------------------------
   STATISTICS:
-    Total characters:   20
-    Alphabetic:         16
-    Shifted:            16
-    Unchanged:          4
+    Total characters:   17
+    Alphabetic:         14
+    Shifted:            14
+    Unchanged:          3
 
-  Status: Successfully decoded
+  Verification: PASS
 ==================================================
 ```
+
+### What the report checks
+
+`Verification: PASS` means the message came back: Hello Decrypt used the shift Hello Encrypt used,
+whatever that shift is. Change the Cipher Shift on one of the two and run again, and the report reads
+`Verification: FAIL` and names both shifts. See [Hello Reveal](hello_reveal/README.md#verification).
 
 ## Node Parameters
 
@@ -99,8 +103,7 @@ demo_reveal.txt       ← Visual comparison report
 | Case Name | String | `secret` | Identifier for output files; passed to downstream nodes |
 | Message | String | `Hello from Salpa!` | The plaintext message to encrypt |
 | Cipher Shift | Integer | `3` | Caesar cipher shift (1-25) |
-| Output Directory | Folder | — | Where to write the encrypted file |
-| Include Timestamp | Boolean | `true` | Add timestamp to file header |
+| Output Directory | Folder | `rel:./` | Where to write the encrypted file |
 
 ### Hello Decrypt
 
@@ -108,23 +111,21 @@ demo_reveal.txt       ← Visual comparison report
 |-----------|------|---------|-------------|
 | Case Name | String | *(from predecessor)* | Used to locate the encrypted file |
 | Cipher Shift | Integer | `3` | Must match the encryption shift |
-| Input Directory | Folder | — | Where to find the encrypted file |
-| Output Directory | Folder | — | Where to write the decrypted file |
-| Include Timestamp | Boolean | `true` | Add timestamp to file header |
+| Input Directory | Folder | `rel:./` | Where to find the encrypted file |
+| Output Directory | Folder | `rel:./` | Where to write the decrypted file |
 
 ### Hello Reveal
 
 | Parameter | Type | Default | Description |
 |-----------|------|---------|-------------|
 | Case Name | String | *(from predecessor)* | Used to locate both files |
-| Input Directory | Folder | — | Where to find encrypted + decrypted files |
-| Output Directory | Folder | — | Where to write the report |
+| Input Directory | Folder | `rel:./` | Where to find encrypted + decrypted files |
+| Output Directory | Folder | `rel:./` | Where to write the report |
 | Report Style | Select | `detailed` | `box` (compact) or `detailed` (with character mapping) |
-| Include Timestamp | Boolean | `true` | Add timestamp to report |
 
 ## How Data Flows
 
-Only `case_name` is passed between nodes via Salpa's predecessor data mechanism. All other parameters are configured independently on each node.
+Two things pass between nodes via Salpa's predecessor data mechanism: `case_name`, and the shift the message was encrypted with (`encrypt_shift`), which Hello Encrypt hands down, Hello Decrypt passes on, and Hello Reveal compares with the shift the two files fit. All other parameters are configured independently on each node.
 
 ```
 Encrypt                    Decrypt                    Reveal
@@ -143,12 +144,12 @@ Encrypt                    Decrypt                    Reveal
 
 - **No external dependencies** — pure Python stdlib
 - **Execution strategy**: IN_PROCESS (no pixi.toml, no environment isolation needed)
-- **Cross-platform**: Works on Linux, macOS, and Windows
-- **Caesar cipher**: A simple substitution cipher that shifts each letter by a fixed number of positions in the alphabet. Non-alphabetic characters (spaces, punctuation, numbers) are preserved unchanged.
+- **Cross-platform**: Works on Linux, macOS, and Windows; every file is UTF-8 on each
+- **Caesar cipher**: A simple substitution cipher that shifts each letter from A to Z, in either case, by a fixed number of positions in the alphabet. Every other character (spaces, punctuation, numbers, and the letters of other alphabets such as `é` or `你`) is preserved unchanged, so the same shift back always returns the message.
 
 ## Package Info
 
 - **Package**: `hello-world-pipeline`
-- **Version**: 1.0.0
+- **Version**: 1.0.5
 - **License**: MIT
 - **Author**: BoundaryComputing

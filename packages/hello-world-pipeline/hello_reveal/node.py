@@ -6,7 +6,17 @@ Reads both encrypted and decrypted files, then produces a formatted
 visual report showing the cipher in action.
 
 All parameters are independently configurable.
-Only case_name is received from the upstream node.
+Only case_name is received from the upstream node, and the shift the
+message was encrypted with (encrypt_shift), when hello-encrypt handed
+it down.
+
+The verdict: the two files show the shift hello-decrypt used, which is
+the one shift that turns the decrypted text back into the encrypted
+one. The message came back when that is the shift it was encrypted
+with, and only then: the cipher moves A-Z and a-z alone, so the same
+shift back always returns the message. Run on two files alone, with
+nothing handed down, this node can only check that the files fit one
+shift, and its report says so.
 
 No external dependencies — uses Python stdlib only.
 Runs IN_PROCESS (no pixi.toml needed).
@@ -24,15 +34,86 @@ from bocoflow_core.parameters import (
 from bocoflow_core.stream_logger import stream_log
 
 
-def build_box_report(case_name, ciphertext, plaintext, shift, timestamp):
+def caesar_encrypt(text, shift):
+    """Encrypt text as hello-encrypt does: the same rule, letter for letter."""
+    result = []
+    for char in text:
+        if char.isascii() and char.isalpha():
+            base = ord("A") if char.isupper() else ord("a")
+            result.append(chr((ord(char) - base + shift) % 26 + base))
+        else:
+            result.append(char)
+    return "".join(result)
+
+
+def handed_down_shift(predecessor_data):
+    """The shift an upstream node says the message was encrypted with, or None.
+
+    Each entry of predecessor_data is one upstream node's result.data.
+    Only a whole number from 1 to 25 is a shift; anything else is not
+    believed, and the two files decide alone.
+    """
+    for data in predecessor_data or []:
+        if isinstance(data, dict) and "encrypt_shift" in data:
+            value = data["encrypt_shift"]
+            if isinstance(value, int) and not isinstance(value, bool) and 1 <= value <= 25:
+                return value
+    return None
+
+
+def check_round_trip(ciphertext, plaintext, encrypt_shift=None):
+    """Say whether the message came back.
+
+    Returns a dict:
+        passed: True or False
+        cipher: the words for the report's Cipher line
+        notes:  lines that explain a failure, or what could not be compared
+    """
+    # Every shift that turns the decrypted text back into the encrypted one:
+    # one when the two files are a run's pair, none when they are not, and
+    # all 25 when the text has no letter from A to Z to move.
+    fits = [shift for shift in range(1, 26) if caesar_encrypt(plaintext, shift) == ciphertext]
+
+    if not fits:
+        return {
+            "passed": False,
+            "cipher": "Caesar (no single shift fits)",
+            "notes": ["The two files do not fit one shift: they are not from the same run."],
+        }
+    if len(fits) > 1:
+        return {"passed": True, "cipher": "Caesar (no A-Z letters to shift)", "notes": []}
+
+    decrypt_shift = fits[0]
+    if encrypt_shift is None:
+        return {
+            "passed": True,
+            "cipher": f"Caesar (shift={decrypt_shift})",
+            "notes": [
+                "The two files fit one shift.",
+                "Not compared: the shift it was encrypted with was not handed down.",
+            ],
+        }
+    if encrypt_shift != decrypt_shift:
+        return {
+            "passed": False,
+            "cipher": f"Caesar (encrypted with shift={encrypt_shift}, "
+            f"decrypted with shift={decrypt_shift})",
+            "notes": ["The two shifts differ: the message did not come back."],
+        }
+    return {"passed": True, "cipher": f"Caesar (shift={decrypt_shift})", "notes": []}
+
+
+def build_box_report(case_name, ciphertext, plaintext, checked, timestamp):
     """Build a box-drawing visual report."""
     content_lines = [
         f"Case:       {case_name}",
-        f"Cipher:     Caesar (shift={shift})",
+        f"Cipher:     {checked['cipher']}",
         f"Encrypted:  {ciphertext}",
         f"Decrypted:  {plaintext}",
-        f"Match:      {'YES' if len(ciphertext) == len(plaintext) else 'length mismatch'}",
+        f"Match:      {'YES' if checked['passed'] else 'NO'}",
     ]
+    # ... and why, in the words the detailed report uses
+    content_lines += [f"            {note}" for note in checked["notes"]]
     if timestamp:
         content_lines.append(f"Time:       {timestamp}")
 
@@ -41,7 +122,7 @@ def build_box_report(case_name, ciphertext, plaintext, shift, timestamp):
 
     lines = []
     title = " SECRET MESSAGE REVEALED "
-    pad = box_width - len(title) - 2
+    pad = box_width - len(title)
     left_pad = pad // 2
     right_pad = pad - left_pad
 
@@ -58,7 +139,7 @@ def build_box_report(case_name, ciphertext, plaintext, shift, timestamp):
     return "\n".join(lines)
 
 
-def build_detailed_report(case_name, ciphertext, plaintext, shift, timestamp):
+def build_detailed_report(case_name, ciphertext, plaintext, checked, timestamp):
     """Build a detailed report with character mapping and statistics."""
     lines = []
 
@@ -67,7 +148,7 @@ def build_detailed_report(case_name, ciphertext, plaintext, shift, timestamp):
     lines.append("=" * 50)
     lines.append("")
     lines.append(f"  Case:    {case_name}")
-    lines.append(f"  Cipher:  Caesar (shift={shift})")
+    lines.append(f"  Cipher:  {checked['cipher']}")
     if timestamp:
         lines.append(f"  Time:    {timestamp}")
     lines.append("")
@@ -84,7 +165,7 @@ def build_detailed_report(case_name, ciphertext, plaintext, shift, timestamp):
     enc_chars = ciphertext[:display_len]
     dec_chars = plaintext[:display_len]
     lines.append(f"    Encrypted:  {enc_chars}")
-    arrows = "".join("|" if c.isalpha() else " " for c in enc_chars)
+    arrows = "".join("|" if c.isascii() and c.isalpha() else " " for c in enc_chars)
     lines.append(f"                {arrows}")
     lines.append(f"    Decrypted:  {dec_chars}")
     lines.append("")
@@ -103,16 +184,9 @@ def build_detailed_report(case_name, ciphertext, plaintext, shift, timestamp):
     lines.append("")
 
     # Round-trip verification
-    re_encrypted = []
-    for ch in plaintext:
-        if ch.isalpha():
-            base = ord("A") if ch.isupper() else ord("a")
-            re_encrypted.append(chr((ord(ch) - base + shift) % 26 + base))
-        else:
-            re_encrypted.append(ch)
-    match = "".join(re_encrypted) == ciphertext
-
-    lines.append(f"  Verification: {'PASS' if match else 'FAIL'}")
+    lines.append(f"  Verification: {'PASS' if checked['passed'] else 'FAIL'}")
+    for note in checked["notes"]:
+        lines.append(f"    {note}")
     lines.append("=" * 50)
 
     return "\n".join(lines)
@@ -122,9 +196,9 @@ def build_detailed_report(case_name, ciphertext, plaintext, shift, timestamp):
 #: starting with `demo_data/` resolve relative to this directory; a parameter's
 #: type gives its shape and never its value, so every value is written down here.
 DEMO_CONFIG = {
-    "case_name": 'demo',
-    "input_dir": 'demo_data/demo',
-    "report_style": 'detailed',
+    "case_name": "demo",
+    "input_dir": "demo_data/demo",
+    "report_style": "detailed",
 }
 
 
@@ -173,7 +247,9 @@ class HelloReveal(Node):
             input_dir = self.resolve_path(flow_vars["input_dir"].get_value())
             output_dir = self.resolve_path(flow_vars["output_dir"].get_value())
             report_style = flow_vars["report_style"].get_value() or "detailed"
-            shift = 3  # Default; could be made configurable if needed
+            # The shift the message was encrypted with, when hello-encrypt
+            # handed it down (hello-decrypt passes it on)
+            encrypt_shift = handed_down_shift(predecessor_data)
 
             # Use predecessor case_name if ours is empty
             if not case_name and predecessor_data:
@@ -183,12 +259,16 @@ class HelloReveal(Node):
             if not case_name:
                 case_name = "secret"
 
-            result.metadata.update({
-                "case_name": case_name,
-                "execution_time": datetime.now().isoformat(),
-            })
+            result.metadata.update(
+                {
+                    "case_name": case_name,
+                    "execution_time": datetime.now().isoformat(),
+                }
+            )
 
-            stream_log(f"Reading files for case '{case_name}'...", node_id=self.node_id, progress=20)
+            stream_log(
+                f"Reading files for case '{case_name}'...", node_id=self.node_id, progress=20
+            )
 
             # Read encrypted file (plain ciphertext)
             encrypted_file = os.path.join(input_dir, f"{case_name}_encrypted.txt")
@@ -198,7 +278,7 @@ class HelloReveal(Node):
                     f"Make sure hello-encrypt ran first with case_name='{case_name}'."
                 )
 
-            with open(encrypted_file, "r") as f:
+            with open(encrypted_file, "r", encoding="utf-8") as f:
                 ciphertext = f.read().strip()
 
             # Read decrypted file (plain plaintext)
@@ -209,7 +289,7 @@ class HelloReveal(Node):
                     f"Make sure hello-decrypt ran first with case_name='{case_name}'."
                 )
 
-            with open(decrypted_file, "r") as f:
+            with open(decrypted_file, "r", encoding="utf-8") as f:
                 plaintext = f.read().strip()
 
             if not ciphertext:
@@ -222,15 +302,17 @@ class HelloReveal(Node):
             # Generate the report
             timestamp = datetime.now().strftime("%Y-%m-%d %H:%M:%S")
 
+            checked = check_round_trip(ciphertext, plaintext, encrypt_shift)
+
             if report_style == "box":
-                report = build_box_report(case_name, ciphertext, plaintext, shift, timestamp)
+                report = build_box_report(case_name, ciphertext, plaintext, checked, timestamp)
             else:
-                report = build_detailed_report(case_name, ciphertext, plaintext, shift, timestamp)
+                report = build_detailed_report(case_name, ciphertext, plaintext, checked, timestamp)
 
             # Write output file
             os.makedirs(output_dir, exist_ok=True)
             output_file = os.path.join(output_dir, f"{case_name}_reveal.txt")
-            with open(output_file, "w") as f:
+            with open(output_file, "w", encoding="utf-8") as f:
                 f.write(report + "\n")
 
             stream_log(f"Wrote: {case_name}_reveal.txt", node_id=self.node_id, progress=90)
@@ -246,8 +328,11 @@ class HelloReveal(Node):
                 "report": output_path,
             }
 
+            # The node did its job either way: the verdict is the report's
+            # to give, and the message says which it was.
+            verdict = "PASS" if checked["passed"] else "FAIL"
             result.success = True
-            result.message = f"Reveal report generated for {case_name}"
+            result.message = f"Reveal report generated for {case_name} (verification: {verdict})"
 
             stream_log("Reveal complete", node_id=self.node_id, progress=100)
             return result.to_json()

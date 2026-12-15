@@ -1,11 +1,11 @@
 {
   "schema_version": 2,
-  "generated_at": "2026-11-25T05:04:15.290959+00:00",
+  "generated_at": "2026-12-15T05:12:02.700955+00:00",
   "source_name": "Salpa Hub",
   "packages": [
     {
       "name": "hello-world-pipeline",
-      "version": "1.0.4",
+      "version": "1.0.5",
       "description": "A 3-node hello-world workflow \u2014 encrypt, decrypt, and reveal messages using a Caesar cipher. The simplest multi-node pipeline for learning Salpa.",
       "category": "Getting Started",
       "hashtags": [

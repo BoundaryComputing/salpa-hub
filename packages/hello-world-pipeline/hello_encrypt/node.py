@@ -5,6 +5,10 @@ Part of the "Secret Message" hello-world workflow template.
 Demonstrates: StringParameter, IntegerParameter, BooleanParameter,
 file output, and passing case_name to downstream nodes.
 
+It also hands down the shift it used, as encrypt_shift: the encrypted
+file does not hold it, and hello-reveal needs it to say whether the
+message came back.
+
 No external dependencies — uses Python stdlib only.
 Runs IN_PROCESS (no pixi.toml needed).
 """
@@ -22,10 +26,15 @@ from bocoflow_core.stream_logger import stream_log
 
 
 def caesar_encrypt(text, shift):
-    """Encrypt text using a Caesar cipher with the given shift."""
+    """Encrypt text using a Caesar cipher with the given shift.
+
+    Only A-Z and a-z move. Every other character stays as it is, a letter
+    of another alphabet too (é, 你), so that decrypting with the same
+    shift always gives the message back.
+    """
     result = []
     for char in text:
-        if char.isalpha():
+        if char.isascii() and char.isalpha():
             base = ord("A") if char.isupper() else ord("a")
             result.append(chr((ord(char) - base + shift) % 26 + base))
         else:
@@ -37,8 +46,8 @@ def caesar_encrypt(text, shift):
 #: starting with `demo_data/` resolve relative to this directory; a parameter's
 #: type gives its shape and never its value, so every value is written down here.
 DEMO_CONFIG = {
-    "case_name": 'demo',
-    "message": 'Hello from Salpa!',
+    "case_name": "demo",
+    "message": "Hello from Salpa!",
     "shift": 3,
 }
 
@@ -98,10 +107,12 @@ class HelloEncrypt(Node):
             if not case_name:
                 case_name = "secret"
 
-            result.metadata.update({
-                "case_name": case_name,
-                "execution_time": datetime.now().isoformat(),
-            })
+            result.metadata.update(
+                {
+                    "case_name": case_name,
+                    "execution_time": datetime.now().isoformat(),
+                }
+            )
 
             stream_log(f"Encrypting with shift={shift}...", node_id=self.node_id, progress=30)
 
@@ -114,7 +125,7 @@ class HelloEncrypt(Node):
             os.makedirs(output_dir, exist_ok=True)
 
             output_file = os.path.join(output_dir, f"{case_name}_encrypted.txt")
-            with open(output_file, "w") as f:
+            with open(output_file, "w", encoding="utf-8") as f:
                 f.write(encrypted + "\n")
 
             stream_log(f"Wrote: {case_name}_encrypted.txt", node_id=self.node_id, progress=90)
@@ -124,6 +135,7 @@ class HelloEncrypt(Node):
             result.data = {
                 "case_name": case_name,
                 "output_file": output_path,
+                "encrypt_shift": shift,
             }
 
             result.files["output"] = {

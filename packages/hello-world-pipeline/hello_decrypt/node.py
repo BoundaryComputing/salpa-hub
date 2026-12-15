@@ -6,7 +6,9 @@ Reads the encrypted file produced by hello-encrypt, decrypts it,
 and writes the plaintext to a new file.
 
 All parameters are independently configurable.
-Only case_name is received from the upstream node.
+Only case_name is received from the upstream node, and the shift the
+message was encrypted with (encrypt_shift), which this node does not
+use: it passes it on, so hello-reveal can compare it with this node's.
 
 No external dependencies — uses Python stdlib only.
 Runs IN_PROCESS (no pixi.toml needed).
@@ -24,11 +26,30 @@ from bocoflow_core.parameters import (
 from bocoflow_core.stream_logger import stream_log
 
 
+def handed_down_shift(predecessor_data):
+    """The shift an upstream node says the message was encrypted with, or None.
+
+    Each entry of predecessor_data is one upstream node's result.data.
+    Only a whole number from 1 to 25 is a shift; anything else is not
+    passed on.
+    """
+    for data in predecessor_data or []:
+        if isinstance(data, dict) and "encrypt_shift" in data:
+            value = data["encrypt_shift"]
+            if isinstance(value, int) and not isinstance(value, bool) and 1 <= value <= 25:
+                return value
+    return None
+
+
 def caesar_decrypt(text, shift):
-    """Decrypt text using a Caesar cipher with the given shift."""
+    """Decrypt text using a Caesar cipher with the given shift.
+
+    Only A-Z and a-z move, as in hello-encrypt: every other character
+    stays as it is.
+    """
     result = []
     for char in text:
-        if char.isalpha():
+        if char.isascii() and char.isalpha():
             base = ord("A") if char.isupper() else ord("a")
             result.append(chr((ord(char) - base - shift) % 26 + base))
         else:
@@ -40,9 +61,9 @@ def caesar_decrypt(text, shift):
 #: starting with `demo_data/` resolve relative to this directory; a parameter's
 #: type gives its shape and never its value, so every value is written down here.
 DEMO_CONFIG = {
-    "case_name": 'demo',
+    "case_name": "demo",
     "shift": 3,
-    "input_dir": 'demo_data/demo',
+    "input_dir": "demo_data/demo",
 }
 
 
@@ -101,10 +122,12 @@ class HelloDecrypt(Node):
             if not case_name:
                 case_name = "secret"
 
-            result.metadata.update({
-                "case_name": case_name,
-                "execution_time": datetime.now().isoformat(),
-            })
+            result.metadata.update(
+                {
+                    "case_name": case_name,
+                    "execution_time": datetime.now().isoformat(),
+                }
+            )
 
             stream_log(f"Reading {case_name}_encrypted.txt...", node_id=self.node_id, progress=20)
 
@@ -116,7 +139,7 @@ class HelloDecrypt(Node):
                     f"Make sure hello-encrypt ran first with case_name='{case_name}'."
                 )
 
-            with open(encrypted_file, "r") as f:
+            with open(encrypted_file, "r", encoding="utf-8") as f:
                 ciphertext = f.read().strip()
 
             if not ciphertext:
@@ -132,7 +155,7 @@ class HelloDecrypt(Node):
             os.makedirs(output_dir, exist_ok=True)
 
             output_file = os.path.join(output_dir, f"{case_name}_decrypted.txt")
-            with open(output_file, "w") as f:
+            with open(output_file, "w", encoding="utf-8") as f:
                 f.write(plaintext + "\n")
 
             stream_log(f"Wrote: {case_name}_decrypted.txt", node_id=self.node_id, progress=90)
@@ -143,6 +166,12 @@ class HelloDecrypt(Node):
                 "case_name": case_name,
                 "output_file": output_path,
             }
+
+            # Pass on the shift the message was encrypted with, when the
+            # node before this one handed it down
+            encrypt_shift = handed_down_shift(predecessor_data)
+            if encrypt_shift is not None:
+                result.data["encrypt_shift"] = encrypt_shift
 
             result.files["output"] = {
                 "decrypted": output_path,
