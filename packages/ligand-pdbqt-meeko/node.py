@@ -19,12 +19,12 @@ from bocoflow_core.stream_logger import stream_log
 # each stage covers a real context, and stage 3 is what lets the SERVER import
 # node.py (to read OPTIONS for the UI) without your heavy deps installed.
 try:
-    from .core import process                    # package context (pytest/direct)
+    from .core import portable_path, process     # package context (pytest/direct)
 except ImportError:
     try:
-        from core import process                 # at runtime: node dir is on sys.path
+        from core import portable_path, process  # at runtime: node dir is on sys.path
     except ImportError:
-        process = None                           # server env: heavy deps absent
+        process = portable_path = None           # server env: heavy deps absent
 
 
 #: How to run this node — the values `salpa smoke` feeds it, and the ones your own
@@ -102,13 +102,13 @@ class LigandPdbqtMeeko(Node):
             result = NodeResult()
 
             sdf_val = flow_vars["input_sdf"].get_value()
-            sdf_path = self.resolve_path(sdf_val) if sdf_val else ""
+            sdf_path = self.resolve_path(portable_path(sdf_val)) if sdf_val else ""
             # Fall back to the SDF an upstream node wrote — smiles-to-3d puts it under
             # `output_file`; any node may name one under `sdf_file`.
             if not sdf_path:
                 for key in ("sdf_file", "output_file"):
                     if carried.get(key):
-                        sdf_path = self.resolve_path(carried[key])
+                        sdf_path = self.resolve_path(portable_path(carried[key]))
                         break
             if not sdf_path:
                 raise NodeException(
@@ -118,7 +118,7 @@ class LigandPdbqtMeeko(Node):
             if not os.path.isfile(sdf_path):
                 raise NodeException("input", f"SDF not found: {sdf_path}")
 
-            out_dir = self.resolve_path(flow_vars["output_dir"].get_value())
+            out_dir = self.resolve_path(portable_path(flow_vars["output_dir"].get_value()))
             os.makedirs(out_dir, exist_ok=True)
 
             stream_log("Preparing ligands with Meeko...", node_id=self.node_id, progress=30)

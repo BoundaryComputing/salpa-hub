@@ -59,6 +59,13 @@ Rosetta 2, and Windows the linux-64 build through WSL2.
 version was tested with, for every platform above, and the Salpa app builds the environment from
 it, so an install gets those builds rather than whatever conda-forge holds on the day.
 
+**It reads a path from a step that ran natively on Windows** (since 0.1.3). On Windows,
+`smiles-to-3d` runs natively and this node runs in WSL. Salpa 0.35.0 and earlier hand the SDF
+over as `rel:smiles\conformers.sdf`, which WSL reads as one file name, so the chain stopped with
+"SDF not found" while picking the same file by hand worked. Inside WSL this node now reads `\`
+as `/` in such a path, and `C:\...` as `/mnt/c/...`. Salpa's own fix comes with its next
+release; this keeps the chain working until then.
+
 ## Status
 
 Built with the `salpa-node` skill and verified on 2026-09-05:

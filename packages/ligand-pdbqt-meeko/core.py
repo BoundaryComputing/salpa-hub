@@ -18,6 +18,31 @@ import re
 from typing import Dict, List, Optional
 
 
+_WINDOWS_ABS = re.compile(r"^abs:([A-Za-z]):[\\/](.*)$")
+
+
+def portable_path(value, sep: str = os.sep, mount_root: str = "/mnt"):
+    """Read a path carried from another step the way this platform can (since 0.1.3).
+
+    On Windows a step with a win-64 build (smiles-to-3d) runs natively and writes
+    `rel:smiles\\conformers.sdf`; this node has no win-64 build, so it runs in WSL, where
+    Salpa 0.35.0 and earlier join that value as ONE file name and the SDF is "not found".
+    The app's own fix ships in its next release; until then, on a POSIX host, read `\\` as
+    `/` in a `rel:` or `node:` value, and turn `abs:C:\\x\\y` into `abs:/mnt/c/x/y` when
+    that drive is mounted. Anything else comes back unchanged, and on Windows nothing changes.
+    """
+    if not isinstance(value, str) or sep != "/":
+        return value
+    if value.startswith(("rel:", "node:")):
+        return value.replace("\\", "/")
+    match = _WINDOWS_ABS.match(value)
+    if match:
+        root = f"{mount_root}/{match.group(1).lower()}"
+        if os.path.isdir(root):
+            return f"abs:{root}/" + match.group(2).replace("\\", "/")
+    return value
+
+
 def safe_name(title: str, index: int) -> str:
     """A file name from an SDF title: letters, digits, `-`, `_`; positional otherwise."""
     cleaned = re.sub(r"[^A-Za-z0-9_-]+", "_", (title or "").strip()).strip("_")
