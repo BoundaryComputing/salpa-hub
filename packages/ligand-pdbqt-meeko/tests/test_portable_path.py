@@ -22,8 +22,8 @@ def test_windows_leaves_every_value_alone():
 
 def test_windows_absolute_path_maps_to_a_mounted_drive(tmp_path):
     (tmp_path / "c").mkdir()
-    got = portable_path("abs:C:\\Users\\me\\wf\\smiles\\conformers.sdf", sep="/", mount_root=str(tmp_path))
-    assert got == f"abs:{tmp_path}/c/Users/me/wf/smiles/conformers.sdf"
+    got = portable_path("abs:C:\\work\\wf\\smiles\\conformers.sdf", sep="/", mount_root=str(tmp_path))
+    assert got == f"abs:{tmp_path}/c/work/wf/smiles/conformers.sdf"
 
 
 def test_windows_absolute_path_without_its_mount_is_left_alone(tmp_path):
