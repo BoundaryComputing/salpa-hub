@@ -1,6 +1,9 @@
 [package]
 name = "metalparm-vwf"
-version = "1.29.3"
+# The title Salpa calls the package by, on the Hub's cards, in the install dialog and in the template picker:
+# without it, metaldock-vwf and metalparm-vwf read alike, as "Metaldock Vwf" and "Metalparm Vwf".
+display_name = "MetalParm: metal force-field parameters"
+version = "1.29.4"
 description = "Visual workflow nodes for metal force-field parameterization: EasyParm pipeline (bond detection, MOL2 generation, ORCA local/HPC, Seminario, FF assembly, library generation) + metallopeptide fragment builder, peptide builder, pure-geometry fragment alignment, two-step fragment fuser (topology + coord-applier), AMBER → GROMACS converter, packmol-memgen-based mixed-solvent box builder, and a GROMACS-side solvator (md_solvate_gmx) that uses raw packmol + ParmEd so non-standard residues are never re-derived."
 author = "BoundaryComputing / MetalParm"
 license = "LGPL-2.1"

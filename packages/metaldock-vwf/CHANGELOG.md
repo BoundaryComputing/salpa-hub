@@ -4,6 +4,16 @@ All notable changes to the `metaldock-vwf` package are documented here.
 Format follows [Keep a Changelog](https://keepachangelog.com/); versioning is
 [SemVer](https://semver.org/).
 
+## [0.4.4] — 2026-12-18
+
+### Changed
+
+- **The package has a title of its own: "MetalDock: metal–protein docking".** Salpa called it
+  "Metaldock Vwf", its name's words capitalised, beside "Metalparm Vwf", and a tester took the one
+  for a rename of the other. `package.toml` declares `display_name`, which the Hub's registry
+  carries and Salpa shows on the Hub's cards, in the install dialog and in the template picker.
+  Nothing else changes: no step, no environment.
+
 ## [0.4.3] — 2026-11-20
 
 ### Fixed

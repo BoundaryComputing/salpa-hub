@@ -1,6 +1,6 @@
 {
   "schema_version": 2,
-  "generated_at": "2026-12-17T15:07:01.640137+00:00",
+  "generated_at": "2026-12-18T13:21:44.802648+00:00",
   "source_name": "Salpa Hub",
   "packages": [
     {
@@ -87,7 +87,7 @@
     },
     {
       "name": "metaldock-vwf",
-      "version": "0.4.3",
+      "version": "0.4.4",
       "description": "Visual workflow nodes for metal-protein docking: the refactored MetalDock pipeline (protein prep, ligand prep, QM/ORCA CM5 charges, ligand PDBQT with metal-aware torsion tree, AutoDock4 docking, results analysis) wired as chainable Salpa nodes. Each node wraps one src/metaldock_modules function; molecular graphs are serialized to JSON between nodes.",
       "category": "Metal Docking",
       "hashtags": [
@@ -208,11 +208,12 @@
           ]
         }
       ],
+      "display_name": "MetalDock: metal\u2013protein docking",
       "shared_environment": "metaldock_vwf"
     },
     {
       "name": "metalparm-vwf",
-      "version": "1.29.3",
+      "version": "1.29.4",
       "description": "Visual workflow nodes for metal force-field parameterization: EasyParm pipeline (bond detection, MOL2 generation, ORCA local/HPC, Seminario, FF assembly, library generation) + metallopeptide fragment builder, peptide builder, pure-geometry fragment alignment, two-step fragment fuser (topology + coord-applier), AMBER \u2192 GROMACS converter, packmol-memgen-based mixed-solvent box builder, and a GROMACS-side solvator (md_solvate_gmx) that uses raw packmol + ParmEd so non-standard residues are never re-derived.",
       "category": "Force Field Parameterization",
       "hashtags": [
@@ -575,6 +576,7 @@
           ]
         }
       ],
+      "display_name": "MetalParm: metal force-field parameters",
       "shared_environment": "metalparm_vwf"
     },
     {

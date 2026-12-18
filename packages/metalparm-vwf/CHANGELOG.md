@@ -4,6 +4,14 @@ All notable changes to **metalparm-vwf** are recorded here. The format
 follows [Keep a Changelog](https://keepachangelog.com/) and the version
 matches `package.toml`. Dates are ISO-8601.
 
+## [1.29.4] — 2026-12-18
+
+**Changed: the package has a title of its own, "MetalParm: metal force-field parameters".**
+Salpa called it "Metalparm Vwf", its name's words capitalised, beside "Metaldock Vwf", and a
+tester took the one for a rename of the other. `package.toml` declares `display_name`, which the
+Hub's registry carries and Salpa shows on the Hub's cards, in the install dialog and in the
+template picker. Nothing else changes: no step, no environment.
+
 ## [1.29.3] — 2026-09-24
 
 **Fixed: the easyPARM citation now names the real repository and the paper's
@@ -693,7 +701,7 @@ production MD in a MeOH:H₂O 2:1 mixed solvent, we need a box-build +
 solvent-pack + ion-neutralize step that:
 
 1. Accepts ff19SB-compatible inputs (the existing
-   `bocoflow-nodes/installed/gmx_solv_ion` hardcodes
+   `gmx-solv-ion` package hardcodes
    `[amber99sb, charmm27, oplsaa, gromos53a6]` and rebuilds via
    pdb2gmx, discarding our SnP fragment FF).
 2. Supports **mixed** solvents at arbitrary ratios.
