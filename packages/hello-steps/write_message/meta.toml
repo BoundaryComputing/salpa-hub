@@ -1,0 +1,16 @@
+[package]
+name = "hello-steps-write-message"
+version = "0.1.0"
+description = "Writes a message into a text file, for the next steps to read"
+author = "BoundaryComputing"
+license = "MIT"
+
+[node]
+class_name = "WriteMessage"
+display_name = "Write Message"
+num_in = 0  # it reads nothing, so there is nothing to link into it
+hashtags = ["hello-world", "starter", "text", "message", "beginner"]
+
+[node.metadata]
+icon = "✏️"
+category = "Getting Started"

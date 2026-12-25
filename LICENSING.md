@@ -15,6 +15,13 @@ paywalled.
 - **Platforms:** all (stdlib-only, runs IN_PROCESS — no conda environment).
 - **Third-party tools invoked (not redistributed):** none.
 
+## hello-steps
+
+- **License:** MIT.
+- **Attribution:** original work; pure-Python stdlib, no bundled third-party code.
+- **Platforms:** all (stdlib-only; no conda environment).
+- **Third-party tools invoked (not redistributed):** none.
+
 ## metalparm-vwf
 
 - **License:** LGPL-2.1 — inherited from [easyPARM](https://github.com/Abdelazim-Abdelgawwad/easyPARM).

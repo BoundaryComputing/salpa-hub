@@ -1,0 +1,16 @@
+[package]
+name = "hello-steps-compare-texts"
+version = "0.1.0"
+description = "Compares two text files and says whether they are the same"
+author = "BoundaryComputing"
+license = "MIT"
+
+[node]
+class_name = "CompareTexts"
+display_name = "Compare Texts"
+num_out = 0  # no step reads its report, so there is nothing to link from it
+hashtags = ["hello-world", "starter", "text", "comparison", "report", "beginner"]
+
+[node.metadata]
+icon = "🔍"
+category = "Getting Started"

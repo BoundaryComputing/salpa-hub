@@ -1,0 +1,24 @@
+[package]
+name = "hello-steps"
+version = "0.1.0"
+description = "Three small text steps to build a first workflow of your own from: write a message, shift its letters (a Caesar cipher), compare two texts."
+author = "BoundaryComputing"
+license = "MIT"
+
+[package.nodes]
+nodes = [
+    "write_message",
+    "shift_letters",
+    "compare_texts",
+]
+
+# No environment: the steps use Python's standard library alone, so the app runs them in its own
+# process and there is nothing to build.
+
+[package.metadata]
+category = "Getting Started"
+keywords = ["hello-world", "text", "caesar-cipher", "beginner", "building-blocks"]
+hashtags = ["hello-world", "starter", "text", "caesar-cipher", "beginner"]
+
+[package.documentation]
+readme = "README.md"

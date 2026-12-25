@@ -1,8 +1,68 @@
 {
   "schema_version": 2,
-  "generated_at": "2026-12-18T13:31:35.587765+00:00",
+  "generated_at": "2026-12-25T10:42:31.394567+00:00",
   "source_name": "Salpa Hub",
   "packages": [
+    {
+      "name": "hello-steps",
+      "version": "0.1.0",
+      "description": "Three small text steps to build a first workflow of your own from: write a message, shift its letters (a Caesar cipher), compare two texts.",
+      "category": "Getting Started",
+      "hashtags": [
+        "hello-world",
+        "starter",
+        "text",
+        "caesar-cipher",
+        "beginner"
+      ],
+      "author": "BoundaryComputing",
+      "license": "MIT",
+      "download_url": "packages/hello-steps",
+      "nodes": [
+        {
+          "name": "hello-steps-write-message",
+          "display_name": "Write Message",
+          "description": "Writes a message into a text file, for the next steps to read",
+          "class_name": "WriteMessage",
+          "hashtags": [
+            "hello-world",
+            "starter",
+            "text",
+            "message",
+            "beginner"
+          ]
+        },
+        {
+          "name": "hello-steps-shift-letters",
+          "display_name": "Shift Letters",
+          "description": "Moves every letter of a text along the alphabet: a Caesar cipher, which encrypts with a shift and decrypts with the same shift and a minus sign",
+          "class_name": "ShiftLetters",
+          "hashtags": [
+            "hello-world",
+            "starter",
+            "text",
+            "caesar-cipher",
+            "encryption",
+            "decryption",
+            "beginner"
+          ]
+        },
+        {
+          "name": "hello-steps-compare-texts",
+          "display_name": "Compare Texts",
+          "description": "Compares two text files and says whether they are the same",
+          "class_name": "CompareTexts",
+          "hashtags": [
+            "hello-world",
+            "starter",
+            "text",
+            "comparison",
+            "report",
+            "beginner"
+          ]
+        }
+      ]
+    },
     {
       "name": "hello-world-pipeline",
       "version": "1.0.5",

@@ -1,0 +1,15 @@
+[package]
+name = "hello-steps-shift-letters"
+version = "0.1.0"
+description = "Moves every letter of a text along the alphabet: a Caesar cipher, which encrypts with a shift and decrypts with the same shift and a minus sign"
+author = "BoundaryComputing"
+license = "MIT"
+
+[node]
+class_name = "ShiftLetters"
+display_name = "Shift Letters"
+hashtags = ["hello-world", "starter", "text", "caesar-cipher", "encryption", "decryption", "beginner"]
+
+[node.metadata]
+icon = "🔤"
+category = "Getting Started"
